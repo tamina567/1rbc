@@ -24,6 +24,7 @@ var LIMITS = {
   MAX_BODY_BYTES: 100000,
   MAX_TITLE: 200,
   MAX_AUTHOR: 200,
+  MAX_NOTES: 2000,
   MAX_NAME: 100,
   MAX_SHORT_NAME: 40,
   MAX_RESPONSES: 250,
@@ -387,6 +388,7 @@ function readAllData_() {
       wrapped_year: yearNum,
       chosen_by_member_id: String(r[5] || '').trim(),
       updated_at: String(r[6] || '').trim(),
+      notes: String(r[9] || '').trim(),
     });
   }
 
@@ -460,6 +462,7 @@ function saveMeeting_(meetingInput, responsesInput, expectedUpdatedAt) {
 
   var bookTitle = rawTitle.slice(0, LIMITS.MAX_TITLE);
   var author = String(meetingInput.author || '').trim().slice(0, LIMITS.MAX_AUTHOR);
+  var notes = String(meetingInput.notes || '').trim().slice(0, LIMITS.MAX_NOTES);
   var meetingDate = String(meetingInput.meeting_date || '').trim();
   if (meetingDate && !/^\d{4}-\d{2}-\d{2}$/.test(meetingDate)) {
     throw validationError_('Date must be in YYYY-MM-DD format.');
@@ -537,7 +540,7 @@ function saveMeeting_(meetingInput, responsesInput, expectedUpdatedAt) {
     });
   }
 
-  // Write Meetings row (only columns A:G so trailing Wrapped metadata H+ stays untouched)
+  // Write Meetings row (only columns A:G and J so author_country/gender H:I stay untouched)
   var rowValues = [
     [
       meetingId,
@@ -549,12 +552,9 @@ function saveMeeting_(meetingInput, responsesInput, expectedUpdatedAt) {
       now,
     ],
   ];
-  if (rowToUpdate > 0) {
-    mSheet.getRange(rowToUpdate, 1, 1, 7).setValues(rowValues);
-  } else {
-    var nextRow = getLastRowInColA_(mSheet) + 1;
-    mSheet.getRange(nextRow, 1, 1, 7).setValues(rowValues);
-  }
+  var targetRow = rowToUpdate > 0 ? rowToUpdate : getLastRowInColA_(mSheet) + 1;
+  mSheet.getRange(targetRow, 1, 1, 7).setValues(rowValues);
+  mSheet.getRange(targetRow, 10, 1, 1).setValue(sanitizeCell_(notes, LIMITS.MAX_NOTES));
 
   // Rewrite Responses rows for this meeting_id cleanly (preserving all other meetings)
   var rSheet = getSheet_(SHEET_NAMES.RESPONSES);
@@ -596,6 +596,7 @@ function saveMeeting_(meetingInput, responsesInput, expectedUpdatedAt) {
       wrapped_year: wrappedYear,
       chosen_by_member_id: chosenBy,
       updated_at: now,
+      notes: notes,
     },
     responses: cleanResponses,
   };

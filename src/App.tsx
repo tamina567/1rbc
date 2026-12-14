@@ -67,6 +67,7 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('log');
   const [logSelection, setLogSelection] = useState<LogSelection>({ kind: 'default' });
+  const [returnTab, setReturnTab] = useState<ActiveTab | null>(null);
   const [formRevision, setFormRevision] = useState(0);
   const [logDirty, setLogDirty] = useState(false);
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
@@ -279,9 +280,17 @@ export function App() {
         ];
         return { ...prev, meetings, responses, syncedAt: result.syncedAt };
       });
-      setLogSelection({ kind: 'meeting', meetingId: result.meeting.meeting_id });
+      const backTo = returnTab;
+      setReturnTab(null);
       setLogDirty(false);
-      setFormRevision((r) => r + 1);
+      if (backTo) {
+        setLogSelection({ kind: 'default' });
+        setFormRevision((r) => r + 1);
+        switchTab(backTo);
+      } else {
+        setLogSelection({ kind: 'meeting', meetingId: result.meeting.meeting_id });
+        setFormRevision((r) => r + 1);
+      }
       showToast(
         draft.meeting_id
           ? `Saved “${result.meeting.book_title}” to Google Sheets`
@@ -319,9 +328,12 @@ export function App() {
             }
           : prev
       );
+      const backTo = returnTab;
+      setReturnTab(null);
       setLogSelection({ kind: 'default' });
       setLogDirty(false);
       setFormRevision((r) => r + 1);
+      if (backTo) switchTab(backTo);
       showToast('Meeting archived & removed');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to delete meeting', true);
@@ -355,6 +367,7 @@ export function App() {
   };
 
   const handleEditMeeting = (meeting: Meeting) => {
+    setReturnTab(activeTab);
     setLogSelection({ kind: 'meeting', meetingId: meeting.meeting_id });
     setConflictMessage(null);
     setLogDirty(false);
@@ -363,6 +376,7 @@ export function App() {
   };
 
   const handleStartNewMeeting = () => {
+    setReturnTab(null);
     setLogSelection({ kind: 'new' });
     setConflictMessage(null);
     setLogDirty(false);
@@ -370,11 +384,16 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleReturnToDefault = () => {
+  const handleCancelEdit = () => {
+    const backTo = returnTab;
+    setReturnTab(null);
     setLogSelection({ kind: 'default' });
     setConflictMessage(null);
     setLogDirty(false);
     setFormRevision((r) => r + 1);
+    if (backTo && backTo !== 'log') {
+      switchTab(backTo);
+    }
   };
 
   const handleReloadAfterConflict = () => {
@@ -390,6 +409,7 @@ export function App() {
     setPasscode('');
     setApiUrl(ENV_APPS_SCRIPT_URL);
     setData(null);
+    setReturnTab(null);
     setLogSelection({ kind: 'default' });
     setConflictMessage(null);
     setAuthError(null);
@@ -515,13 +535,14 @@ export function App() {
             activeMeeting={activeMeeting}
             activeContext={activeContext}
             defaultPick={defaultPick}
+            hasReturnScreen={returnTab !== null}
             saving={saving}
             conflictMessage={conflictMessage}
             onSaveMeeting={handleSaveMeeting}
             onDeleteMeeting={handleDeleteMeeting}
             onAddMember={handleAddMember}
             onStartNewMeeting={handleStartNewMeeting}
-            onReturnToDefault={handleReturnToDefault}
+            onCancelEdit={handleCancelEdit}
             onReloadAfterConflict={handleReloadAfterConflict}
             onDirtyChange={setLogDirty}
           />

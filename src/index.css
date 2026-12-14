@@ -338,7 +338,8 @@ button {
 }
 
 .input,
-.select {
+.select,
+.textarea {
   width: 100%;
   background: var(--bg);
   border: 1px solid var(--border-strong);
@@ -350,20 +351,30 @@ button {
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
+.textarea {
+  resize: vertical;
+  min-height: 76px;
+  line-height: 1.5;
+  font-family: inherit;
+}
+
 @media (max-width: 600px) {
   .input,
-  .select {
+  .select,
+  .textarea {
     font-size: 16px;
   }
 }
 
 .input:focus,
-.select:focus {
+.select:focus,
+.textarea:focus {
   border-color: var(--text);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--text) 10%, transparent);
 }
 
-.input::placeholder {
+.input::placeholder,
+.textarea::placeholder {
   color: var(--text-muted);
 }
 
@@ -598,6 +609,42 @@ button {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+.form-grid .span-2 {
+  grid-column: 1 / -1;
+}
+
+.footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.meeting-note-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.meeting-note-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
 }
 
 @media (max-width: 600px) {

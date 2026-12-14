@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronUp,
   Edit3,
+  MessageSquareText,
   Minus,
   Search,
   ThumbsDown,
@@ -76,6 +77,7 @@ export function HistoryView({
         return (
           m.book_title.toLowerCase().includes(q) ||
           m.author.toLowerCase().includes(q) ||
+          (m.notes || '').toLowerCase().includes(q) ||
           picker.includes(q) ||
           String(m.wrapped_year).includes(q)
         );
@@ -189,6 +191,16 @@ export function HistoryView({
                           {picker && (
                             <span className="status-dot-tag">
                               Picked by {picker.short_name || picker.display_name}
+                            </span>
+                          )}
+                          {meeting.notes && (
+                            <span
+                              className="status-dot-tag"
+                              title="Has meeting notes"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                            >
+                              <MessageSquareText size={10.5} />
+                              Notes
                             </span>
                           )}
                         </div>
@@ -341,6 +353,16 @@ export function HistoryView({
                                 );
                               })}
                             </div>
+                          </div>
+                        )}
+
+                        {meeting.notes && (
+                          <div className="meeting-note-box">
+                            <div className="meeting-note-label">
+                              <MessageSquareText size={11} />
+                              Notes from the night
+                            </div>
+                            {meeting.notes}
                           </div>
                         )}
                       </div>

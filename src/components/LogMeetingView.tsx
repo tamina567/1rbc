@@ -39,13 +39,14 @@ interface LogMeetingViewProps {
   activeMeeting: Meeting | null;
   activeContext: 'default-today' | 'default-upcoming' | 'default-recent' | 'editing-past' | 'new';
   defaultPick: DefaultMeetingPick | null;
+  hasReturnScreen: boolean;
   saving: boolean;
   conflictMessage: string | null;
   onSaveMeeting: (draft: MeetingDraft, responses: DraftResponse[]) => Promise<void>;
   onDeleteMeeting: (meetingId: string) => Promise<void>;
   onAddMember: (displayName: string, shortName?: string) => Promise<Member | null>;
   onStartNewMeeting: () => void;
-  onReturnToDefault: () => void;
+  onCancelEdit: () => void;
   onReloadAfterConflict: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }
@@ -92,13 +93,14 @@ export function LogMeetingView({
   activeMeeting,
   activeContext,
   defaultPick,
+  hasReturnScreen,
   saving,
   conflictMessage,
   onSaveMeeting,
   onDeleteMeeting,
   onAddMember,
   onStartNewMeeting,
-  onReturnToDefault,
+  onCancelEdit,
   onReloadAfterConflict,
   onDirtyChange,
 }: LogMeetingViewProps) {
@@ -115,6 +117,7 @@ export function LogMeetingView({
     () => activeMeeting?.meeting_date ?? todayIsoLocal()
   );
   const [chosenBy, setChosenBy] = useState(() => activeMeeting?.chosen_by_member_id ?? '');
+  const [notes, setNotes] = useState(() => activeMeeting?.notes ?? '');
 
   const [draftMap, setDraftMap] = useState<Record<string, DraftResponse>>(() => initial.draftMap);
   const [preservedUnknowns] = useState<DraftResponse[]>(() => initial.preservedUnknowns);
@@ -135,7 +138,7 @@ export function LogMeetingView({
     if (!isDirty) setIsDirty(true);
   };
 
-  // Automated Dec–Nov Wrapped year. Preserves historical wrapped_year when editing
+  // Automated Dec–Nov year. Preserves historical year when editing
   // an existing meeting without changing its date (prevents Dec 2018–2021 drift).
   const wrappedYear = useMemo(() => {
     if (activeMeeting && meetingDate === activeMeeting.meeting_date) {
@@ -255,7 +258,6 @@ export function LogMeetingView({
     return { attended, up, mid, down, awayRead, awayDnf };
   }, [draftMap]);
 
-  // Saved server-side attendee count for the status banner
   const savedAttendeeCount = useMemo(() => {
     if (!activeMeeting) return 0;
     return responses.filter(
@@ -297,6 +299,7 @@ export function LogMeetingView({
       meeting_date: meetingDate.trim(),
       wrapped_year: wrappedYear,
       chosen_by_member_id: chosenBy,
+      notes: notes.trim(),
       expected_updated_at: activeMeeting?.updated_at,
     };
 
@@ -313,12 +316,12 @@ export function LogMeetingView({
     setAuthor('');
     setMeetingDate(todayIsoLocal());
     setChosenBy('');
+    setNotes('');
     setDraftMap({});
     setNewlyAddedIds([]);
     setIsDirty(false);
   };
 
-  // Minimal top status banner text
   const statusKicker = useMemo(() => {
     if (!activeMeeting) return null;
     if (activeContext === 'default-today') return 'Tonight';
@@ -337,6 +340,12 @@ export function LogMeetingView({
     }
     return rel ? `Not logged yet · ${rel}` : 'Not logged yet';
   }, [activeMeeting, savedAttendeeCount]);
+
+  // Show a clear Cancel button whenever editing from another screen, creating a new night
+  // while an active/upcoming night exists, or when there are unsaved changes.
+  const isEditingFromOtherScreen = hasReturnScreen || activeContext === 'editing-past';
+  const showCancelButton =
+    isEditingFromOtherScreen || (activeContext === 'new' && Boolean(defaultPick)) || isDirty;
 
   return (
     <div>
@@ -377,26 +386,38 @@ export function LogMeetingView({
             </span>
             <span className="active-status-meta mono">{savedMeta}</span>
           </div>
-          <button
-            id="new-night-btn"
-            type="button"
-            className="btn btn-sm"
-            onClick={onStartNewMeeting}
-          >
-            <CalendarPlus size={13} />
-            New Night
-          </button>
+          {isEditingFromOtherScreen ? (
+            <button
+              id="cancel-edit-top-btn"
+              type="button"
+              className="btn btn-sm"
+              onClick={onCancelEdit}
+            >
+              Cancel
+            </button>
+          ) : (
+            <button
+              id="new-night-btn"
+              type="button"
+              className="btn btn-sm"
+              onClick={onStartNewMeeting}
+            >
+              <CalendarPlus size={13} />
+              New Night
+            </button>
+          )}
         </div>
       ) : (
         defaultPick && (
           <div className="active-status-bar">
-            <span className="active-status-meta">Scheduling or logging a new night</span>
+            <span className="active-status-meta">New book club night</span>
             <button
+              id="cancel-new-top-btn"
               type="button"
               className="btn btn-sm"
-              onClick={onReturnToDefault}
+              onClick={onCancelEdit}
             >
-              Back to {defaultPick.reason === 'today' ? "tonight's book" : 'upcoming book'}
+              Cancel
             </button>
           </div>
         )
@@ -408,7 +429,7 @@ export function LogMeetingView({
           <h2 className="section-title">
             {activeMeeting ? 'Meeting Details' : 'New Book Club Night'}
           </h2>
-          {!activeMeeting && (bookTitle || Object.keys(draftMap).length > 0) && (
+          {!activeMeeting && (bookTitle || notes || Object.keys(draftMap).length > 0) && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={handleClearNewForm}>
               <RotateCcw size={12} />
               Reset
@@ -454,8 +475,8 @@ export function LogMeetingView({
           <div className="field">
             <label className="field-label" htmlFor="meeting-date-input">
               <span>Date</span>
-              <span className="wrapped-auto-pill mono" title="Dec–Nov Wrapped year (automatic)">
-                {wrappedYear} Wrapped
+              <span className="wrapped-auto-pill mono" title="Dec–Nov book club year (automatic)">
+                {wrappedYear}
               </span>
             </label>
             <input
@@ -499,6 +520,25 @@ export function LogMeetingView({
                   </option>
                 ))}
             </select>
+          </div>
+
+          <div className="field span-2">
+            <label className="field-label" htmlFor="meeting-notes-input">
+              <span>Notes</span>
+              <span className="field-hint">Optional · comments from the night</span>
+            </label>
+            <textarea
+              id="meeting-notes-input"
+              className="textarea"
+              rows={3}
+              maxLength={2000}
+              placeholder="Hot takes, standout quotes, or how opinions changed during discussion…"
+              value={notes}
+              onChange={(e) => {
+                markDirty();
+                setNotes(e.target.value);
+              }}
+            />
           </div>
         </div>
       </section>
@@ -764,25 +804,37 @@ export function LogMeetingView({
               <span>Enter a book title to save</span>
             )}
           </div>
-          <button
-            id="save-meeting-btn"
-            type="button"
-            className="btn btn-primary"
-            style={{ flexShrink: 0 }}
-            disabled={saving || !bookTitle.trim()}
-            onClick={() => void handleSubmit()}
-          >
-            {saving ? (
-              <>
-                <Loader2 size={15} className="spin" />
-                Saving…
-              </>
-            ) : activeMeeting ? (
-              'Save Changes'
-            ) : (
-              'Save Night'
+          <div className="footer-actions">
+            {showCancelButton && (
+              <button
+                id="cancel-edit-btn"
+                type="button"
+                className="btn"
+                disabled={saving}
+                onClick={onCancelEdit}
+              >
+                Cancel
+              </button>
             )}
-          </button>
+            <button
+              id="save-meeting-btn"
+              type="button"
+              className="btn btn-primary"
+              disabled={saving || !bookTitle.trim()}
+              onClick={() => void handleSubmit()}
+            >
+              {saving ? (
+                <>
+                  <Loader2 size={15} className="spin" />
+                  Saving…
+                </>
+              ) : activeMeeting ? (
+                'Save Changes'
+              ) : (
+                'Save Night'
+              )}
+            </button>
+          </div>
         </div>
       </div>
     </div>

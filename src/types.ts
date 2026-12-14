@@ -10,6 +10,7 @@ export interface Meeting {
   wrapped_year: number;
   chosen_by_member_id: string; // member_id or ''
   updated_at: string;
+  notes?: string;
   author_country?: string;
   author_gender?: string;
 }
@@ -52,6 +53,7 @@ export interface MeetingDraft {
   meeting_date: string;
   wrapped_year: number;
   chosen_by_member_id: string;
+  notes?: string;
   expected_updated_at?: string;
 }
 
