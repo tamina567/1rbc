@@ -154,10 +154,6 @@ export function HistoryView({
                   : undefined;
                 const mResponses = responsesByMeeting.get(meeting.meeting_id) ?? [];
                 const isUpcoming = isUpcomingUnattended(meeting, mResponses, todayIso);
-                const ratedTotal = summary.rated;
-                const upW = ratedTotal > 0 ? (summary.thumbsUp / ratedTotal) * 100 : 0;
-                const midW = ratedTotal > 0 ? (summary.middleThumb / ratedTotal) * 100 : 0;
-                const downW = ratedTotal > 0 ? (summary.thumbsDown / ratedTotal) * 100 : 0;
 
                 const attendedList = mResponses
                   .filter((r) => r.attendance === 'ATTENDED')
@@ -252,14 +248,23 @@ export function HistoryView({
                               className="vote-bar"
                               aria-label={`${summary.thumbsUp} up, ${summary.middleThumb} middle, ${summary.thumbsDown} down`}
                             >
-                              {upW > 0 && (
-                                <span className="vote-bar-up" style={{ width: `${upW}%` }} />
+                              {summary.thumbsUp > 0 && (
+                                <span
+                                  className="vote-bar-seg vote-bar-up"
+                                  style={{ flex: summary.thumbsUp }}
+                                />
                               )}
-                              {midW > 0 && (
-                                <span className="vote-bar-mid" style={{ width: `${midW}%` }} />
+                              {summary.middleThumb > 0 && (
+                                <span
+                                  className="vote-bar-seg vote-bar-mid"
+                                  style={{ flex: summary.middleThumb }}
+                                />
                               )}
-                              {downW > 0 && (
-                                <span className="vote-bar-down" style={{ width: `${downW}%` }} />
+                              {summary.thumbsDown > 0 && (
+                                <span
+                                  className="vote-bar-seg vote-bar-down"
+                                  style={{ flex: summary.thumbsDown }}
+                                />
                               )}
                             </div>
                           </>

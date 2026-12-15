@@ -14,13 +14,16 @@ import {
   isValidAppsScriptUrl,
   isValidGoogleSheetUrl,
 } from '../api';
+import type { TextSize } from '../types';
 
 interface SettingsModalProps {
   apiUrl: string;
   passcode: string;
   sheetUrl?: string;
   theme: 'light' | 'dark' | 'system';
+  textSize: TextSize;
   onSetTheme: (theme: 'light' | 'dark' | 'system') => void;
+  onSetTextSize: (size: TextSize) => void;
   onConnectLive: (apiUrl: string, passcode: string) => Promise<void>;
   onLockOut: () => void;
   onClose: () => void;
@@ -31,7 +34,9 @@ export function SettingsModal({
   passcode,
   sheetUrl,
   theme,
+  textSize,
   onSetTheme,
+  onSetTextSize,
   onConnectLive,
   onLockOut,
   onClose,
@@ -117,6 +122,34 @@ export function SettingsModal({
                   onClick={() => onSetTheme(id)}
                 >
                   <Icon size={13} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Text size selector */}
+          <div className="field">
+            <span className="field-label">
+              <span>Text Size</span>
+              <span className="field-hint">Saved on this device</span>
+            </span>
+            <div className="nav-tabs" role="radiogroup" aria-label="Text size">
+              {(
+                [
+                  { id: 'normal', label: 'Normal' },
+                  { id: 'large', label: 'Large' },
+                  { id: 'xl', label: 'XL' },
+                ] as const
+              ).map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={textSize === id}
+                  className={`nav-tab ${textSize === id ? 'active' : ''}`}
+                  onClick={() => onSetTextSize(id)}
+                >
                   {label}
                 </button>
               ))}

@@ -58,3 +58,4 @@ export interface MeetingDraft {
 }
 
 export type ActiveTab = 'log' | 'history' | 'stats';
+export type TextSize = 'normal' | 'large' | 'xl';

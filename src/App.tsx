@@ -19,10 +19,12 @@ import {
   fetchClubDataLive,
   getSavedApiUrl,
   getSavedPasscode,
+  getSavedTextSize,
   getSavedTheme,
   saveMeetingLive,
   setSavedApiUrl,
   setSavedPasscode,
+  setSavedTextSize,
   setSavedTheme,
 } from './api';
 import { HistoryView } from './components/HistoryView';
@@ -37,6 +39,7 @@ import type {
   Meeting,
   MeetingDraft,
   Member,
+  TextSize,
 } from './types';
 import { pickDefaultMeeting } from './utils/stats';
 
@@ -50,11 +53,18 @@ type LogSelection =
   | { kind: 'new' }
   | { kind: 'meeting'; meetingId: string };
 
+const TEXT_SIZE_LABELS: Record<TextSize, string> = {
+  normal: 'Normal',
+  large: 'Large',
+  xl: 'Extra Large',
+};
+
 export function App() {
   const [themePref, setThemePref] = useState<'light' | 'dark' | 'system'>(() => getSavedTheme());
   const [effectiveTheme, setEffectiveTheme] = useState<'light' | 'dark'>(() =>
     resolveEffectiveTheme(getSavedTheme())
   );
+  const [textSize, setTextSize] = useState<TextSize>(() => getSavedTextSize());
 
   const [apiUrl, setApiUrl] = useState<string>(() => getSavedApiUrl());
   const [passcode, setPasscode] = useState<string>(() => getSavedPasscode());
@@ -107,6 +117,11 @@ export function App() {
     return () => mq.removeEventListener('change', apply);
   }, [themePref]);
 
+  // Apply per-device text size attribute to <html>
+  useEffect(() => {
+    document.documentElement.setAttribute('data-text-size', textSize);
+  }, [textSize]);
+
   const handleSetTheme = (next: 'light' | 'dark' | 'system') => {
     setThemePref(next);
     setSavedTheme(next);
@@ -115,6 +130,18 @@ export function App() {
   const handleQuickToggleTheme = () => {
     const next = effectiveTheme === 'dark' ? 'light' : 'dark';
     handleSetTheme(next);
+  };
+
+  const handleSetTextSize = (next: TextSize) => {
+    setTextSize(next);
+    setSavedTextSize(next);
+  };
+
+  const handleCycleTextSize = () => {
+    const next: TextSize =
+      textSize === 'normal' ? 'large' : textSize === 'large' ? 'xl' : 'normal';
+    handleSetTextSize(next);
+    showToast(`Text size: ${TEXT_SIZE_LABELS[next]}`);
   };
 
   const unlockLive = useCallback(async (url: string, code: string) => {
@@ -452,6 +479,16 @@ export function App() {
 
           <div className="topbar-actions">
             <button
+              id="text-size-btn"
+              type="button"
+              className={`icon-btn text-size-btn ${textSize !== 'normal' ? 'active' : ''}`}
+              onClick={handleCycleTextSize}
+              title={`Text size: ${TEXT_SIZE_LABELS[textSize]} (tap to change)`}
+              aria-label={`Text size: ${TEXT_SIZE_LABELS[textSize]}. Tap to cycle text size.`}
+            >
+              Aa
+            </button>
+            <button
               id="refresh-btn"
               type="button"
               className="icon-btn"
@@ -572,7 +609,9 @@ export function App() {
           passcode={passcode}
           sheetUrl={data.sheetUrl}
           theme={themePref}
+          textSize={textSize}
           onSetTheme={handleSetTheme}
+          onSetTextSize={handleSetTextSize}
           onConnectLive={async (u, c) => {
             await unlockLive(u, c);
             showToast('Connected to live Google Sheet');

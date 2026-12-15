@@ -5,12 +5,14 @@ import type {
   MeetingDraft,
   Member,
   MemberResponse,
+  TextSize,
 } from './types';
 
 const STORAGE_KEYS = {
   API_URL: 'orbc_apps_script_url',
   PASSCODE: 'orbc_club_passcode',
   THEME: 'orbc_theme',
+  TEXT_SIZE: 'orbc_text_size',
 };
 
 const APPS_SCRIPT_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
@@ -66,6 +68,15 @@ export function getSavedTheme(): 'light' | 'dark' | 'system' {
 
 export function setSavedTheme(theme: 'light' | 'dark' | 'system'): void {
   localStorage.setItem(STORAGE_KEYS.THEME, theme);
+}
+
+export function getSavedTextSize(): TextSize {
+  const v = localStorage.getItem(STORAGE_KEYS.TEXT_SIZE);
+  return v === 'large' || v === 'xl' ? v : 'normal';
+}
+
+export function setSavedTextSize(size: TextSize): void {
+  localStorage.setItem(STORAGE_KEYS.TEXT_SIZE, size);
 }
 
 /**
